@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Árbol de Navidad</title>
+<meta name="claude:search" content="Un árbol de Navidad en 3D dibujado con caracteres de texto que gira sin parar sobre fondo negro, con nieve, estrella y regalos. Pensado para el móvil; al tocar la pantalla se vuelve a construir.">
+<meta name="theme-color" content="#000000">
+<style>
+:root{color-scheme:dark;--bg:#000;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg)}
+canvas{position:fixed;top:0;left:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="Árbol de Navidad girando"></canvas>
+<script>
+const TH=2.5,TR=1.15,BY=-1.2,CAM=9,TILT=.22,TAU=Math.PI*2;
+let seed=7;
+function rnd(){seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
+const U=(a,b)=>a+rnd()*(b-a);
+
+/* ---- escena ---- */
+const P=[],C=[],T=[];
+function add(x,y,z,c,t,m=1){P.push(x,y,z);C.push(c[0]*m,c[1]*m,c[2]*m);T.push(t)}
+function onSphere(cx,cy,cz,r){const v=U(-1,1),a=U(0,TAU),s=Math.sqrt(1-v*v);return[cx+r*s*Math.cos(a),cy+r*v,cz+r*s*Math.sin(a)]}
+const radius=h=>TR*(1-h)*(.62+.38*(1-(h*5)%1));
+const GOLD=[255,205,70],RED=[230,45,50];
+const BALLS=[RED,GOLD,[70,130,255],[255,125,190],[255,150,40],[170,90,230]];
+
+for(let i=0;i<34000;i++){const r=1.8*Math.sqrt(rnd()),a=U(0,TAU),s=U(190,250);add(r*Math.cos(a),BY-.02,r*Math.sin(a),[s*.85,s*.93,s],r*.35)}
+for(let i=0;i<120;i++){const a=U(0,TAU);add(.13*Math.cos(a),BY+U(0,.3),.13*Math.sin(a),[110,70,40],.2)}
+for(let i=0;i<22000;i++){const h=Math.pow(rnd(),.85),a=U(0,TAU),r=radius(h)*(1-Math.pow(rnd(),3)*.85),k=rnd();
+  add(r*Math.cos(a),BY+h*TH,r*Math.sin(a),[15+35*k,105+125*k,25+40*k],.4+h*2.8+U(0,.25))}
+for(let i=0;i<3500;i++){const h=.07+.83*i/3500,a=h*5.5*TAU,r=radius(h)*1.04;
+  add(r*Math.cos(a),BY+h*TH+U(-.02,.02),r*Math.sin(a),RED,3.4+(h-.07)*2.2,U(.8,1.1))}
+for(let i=0;i<20;i++){const h=U(.08,.85),a=U(0,TAU),r=radius(h)*.97;
+  for(let j=0;j<260;j++)add(...onSphere(r*Math.cos(a),BY+h*TH-.03,r*Math.sin(a),.1),BALLS[i%6],4.6+i*.12)}
+for(let n=0;n<800;){const x=U(-1,1),y=U(-1,1),p=TAU/5,m=Math.atan2(y,x)-Math.PI/2+Math.PI/5;
+  const d=Math.abs(((m%p)+p)%p-Math.PI/5);
+  if(Math.hypot(x,y)<=1-.58*d/(Math.PI/5)){add(x*.19,BY+TH+.13+y*.19,U(-.04,.04),[255,215,80],4.2);n++}}
+
+// regalos: ángulo, distancia, tamaño, giro, color, lazo, retardo
+[[200,1.2,[.55,.42,.5],25,[150,100,210],GOLD,0],[250,1.05,[.42,.55,.42],-15,[60,170,90],RED,.25],
+ [320,1.3,[.6,.4,.5],40,RED,GOLD,.5],[10,1.2,[.45,.35,.45],10,[60,100,230],RED,.75],
+ [80,1.25,[.5,.45,.5],-30,[235,120,40],GOLD,1],[140,1.1,[.38,.3,.38],20,RED,GOLD,1.25]]
+.forEach(([deg,dist,S,yaw,color,rib,delay])=>{
+  const a=deg*Math.PI/180,c=Math.cos(yaw*Math.PI/180),s=Math.sin(yaw*Math.PI/180);
+  const [sx,sy,sz]=S,bx=dist*Math.cos(a),by=BY+sy/2,bz=dist*Math.sin(a),w=.06*(sx+sz);
+  const put=(p,col,t,m)=>add(c*p[0]+s*p[2]+bx,p[1]+by,c*p[2]-s*p[0]+bz,col,t,m);
+  const areas=[sy*sz,sx*sz,sx*sy],total=areas[0]+areas[1]+areas[2];
+  for(let i=0;i<3200;i++){
+    let q=rnd()*total,axis=0;while(q>areas[axis]&&axis<2)q-=areas[axis++];
+    const p=[U(-.5,.5)*sx,U(-.5,.5)*sy,U(-.5,.5)*sz];p[axis]=(rnd()<.5?-1:1)*S[axis]/2;
+    const isRib=(Math.abs(p[0])<w&&axis!==0)||(Math.abs(p[2])<w&&axis!==2);
+    put(p,isRib?rib:color,5.4+delay+(p[1]/sy+.5)*.4+(isRib?.35:0),U(.85,1.1));
+  }
+  for(const g of[-1,1])for(let i=0;i<40;i++)put(onSphere(g*.07,sy/2+.03,0,.055),rib,6.6+delay,1);
+});
+
+const N=T.length,pos=Float32Array.from(P),col=Uint8ClampedArray.from(C),t0=Float32Array.from(T);
+
+/* ---- dibujo ---- */
+const GLYPHS=[
+".###. #...# #..## #.#.# ##..# #...# .###.","..#.. .##.. ..#.. ..#.. ..#.. ..#.. .###.",
+".#.#. .#.#. ##### .#.#. ##### .#.#. .#.#.","..#.. .#### #.#.. .###. ..#.# ####. ..#..",
+"##..# ##..# ...#. ..#.. .#... #..## #..##",".##.. #..#. #.#.. .#... #.#.# #..#. .##.#",
+"..... #.#.# .###. ##### .###. #.#.# .....","..... ..#.. ..#.. ##### ..#.. ..#.. .....",
+"..... ..... ##### ..... ##### ..... .....",".###. #...# #.### #.#.# #.### #.... .###."];
+const cv=document.getElementById('c'),g=cv.getContext('2d',{alpha:false});
+const rgb=(r,g,b)=>0xFF000000|b<<16|g<<8|r;
+let W,H,dpr,unit,cw,ch,cols,img,px,zbuf,ids,masks;
+function resize(){
+  dpr=Math.min(window.devicePixelRatio||1,2);
+  const w=Math.max(innerWidth,100)*dpr,h=Math.max(innerHeight,100)*dpr;
+  unit=Math.min(w/3.55,h/4);
+  cw=Math.max(4,Math.round(unit*3.5/125));ch=Math.round(cw*1.4);
+  cols=Math.ceil(w/cw);const rows=Math.ceil(h/ch);
+  W=cv.width=cols*cw;H=cv.height=rows*ch;
+  cv.style.width=W/dpr+'px';cv.style.height=H/dpr+'px';
+  img=g.createImageData(W,H);px=new Uint32Array(img.data.buffer);
+  zbuf=new Float32Array(cols*rows);ids=new Int32Array(cols*rows);
+  masks=GLYPHS.map(s=>{const r=s.split(' ');return Uint8Array.from({length:cw*ch},(_,i)=>r[((i/cw|0)*7/ch)|0][((i%cw)*5/cw)|0]==='#')});
+}
+resize();addEventListener('resize',resize);
+
+const snow=Array.from({length:380},()=>({x:U(-3,3),y:U(BY,Math.max(2.4,H/unit*.55)),z:U(-3,3),v:U(.25,.7),p:U(0,TAU)}));
+let t=0,angle=0,last=null;
+cv.addEventListener('click',()=>t=0);
+
+function frame(now){
+  requestAnimationFrame(frame);
+  if(last===null)last=now;
+  if(now-last<31)return;
+  const dt=Math.min((now-last)/1000,.1);last=now;t+=dt;angle+=dt*.5;
+  const c=Math.cos(angle),s=Math.sin(angle),ct=Math.cos(TILT),st=Math.sin(TILT),ox=W/2,oy=H/2-.12*unit;
+  let X,Y,Z;
+  const project=(x,y,z)=>{const rx=c*x+s*z,rz=c*z-s*x;Z=y*st+rz*ct;const k=unit*CAM/(CAM-Z);X=ox+rx*k;Y=oy-(y*ct-rz*st)*k};
+
+  zbuf.fill(-1e9);ids.fill(-1);
+  for(let i=0;i<N;i++){
+    if(t0[i]>t)continue;
+    project(pos[i*3],pos[i*3+1],pos[i*3+2]);
+    if(X<0||X>=W||Y<0||Y>=H)continue;
+    const n=(Y/ch|0)*cols+(X/cw|0);
+    if(Z>zbuf[n]){zbuf[n]=Z;ids[n]=i}
+  }
+  px.fill(0xFF000000);
+  for(let n=0;n<ids.length;n++){
+    const i=ids[n];if(i<0)continue;
+    const sh=Math.min(1,Math.max(.45,.45+.55*(zbuf[n]+2.2)/4.4));
+    const r=col[i*3]*sh,gr=col[i*3+1]*sh,b=col[i*3+2]*sh;
+    const on=rgb(r,gr,b),off=rgb(r*.38,gr*.38,b*.38),m=masks[i%10];
+    let o=(n/cols|0)*ch*W+(n%cols)*cw;
+    for(let v=0,q=0;v<ch;v++,o+=W)for(let u=0;u<cw;u++,q++)px[o+u]=m[q]?on:off;
+  }
+  const d=Math.max(2,Math.round(dpr*1.5)),top=Math.max(2.4,H/unit*.55);
+  for(const f of snow){
+    f.y-=f.v*dt;f.x+=Math.sin(t*1.3+f.p)*.15*dt;
+    if(f.y<BY){f.y=top;f.x=U(-3,3)}
+    project(f.x,f.y,f.z);
+    X|=0;Y|=0;
+    if(X<0||Y<0||X>W-d||Y>H-d)continue;
+    const v=255*Math.min(1,Math.max(.5,.5+.5*(Z+2.2)/4.4))|0,white=rgb(v,v,v);
+    for(let dy=0;dy<d;dy++)for(let dx=0;dx<d;dx++)px[(Y+dy)*W+X+dx]=white;
+  }
+  g.putImageData(img,0,0);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
